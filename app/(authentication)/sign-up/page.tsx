@@ -1,4 +1,4 @@
-import CreateAccountForm from "@/components/app/account/CreateAccountForm";
+import CreateAccountForm from "@/components/app/account/create-account-form";
 
 export default function SignUp() {
   return (
