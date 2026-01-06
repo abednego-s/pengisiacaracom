@@ -59,6 +59,11 @@ export const account = sqliteTable(
     }),
     scope: text("scope"),
     password: text("password"),
+    role: text("role", {
+      enum: ["client", "talent"],
+    })
+      .default("client")
+      .notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
       .notNull(),
@@ -87,9 +92,20 @@ export const verification = sqliteTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)]
 );
 
-export const userRelations = relations(user, ({ many }) => ({
+export const talents = sqliteTable("talents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: text("user_id")
+    .notNull()
+    .unique()
+    .references(() => user.id, { onDelete: "cascade" }),
+  headline: text("headline", { length: 160 }),
+  bio: text("bio"),
+});
+
+export const userRelations = relations(user, ({ one, many }) => ({
   sessions: many(session),
   accounts: many(account),
+  talentProfile: one(talents),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -102,6 +118,13 @@ export const sessionRelations = relations(session, ({ one }) => ({
 export const accountRelations = relations(account, ({ one }) => ({
   user: one(user, {
     fields: [account.userId],
+    references: [user.id],
+  }),
+}));
+
+export const talentsRelations = relations(talents, ({ one }) => ({
+  user: one(user, {
+    fields: [talents.userId],
     references: [user.id],
   }),
 }));

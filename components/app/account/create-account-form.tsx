@@ -17,6 +17,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Card,
   CardContent,
@@ -26,24 +27,20 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
+import { createTalent } from "@/app/actions";
 
-const formSchema = z
-  .object({
-    name: z.string().min(2, {
-      message: "Name must be at least 2 characters.",
-    }),
-    email: z.email({
-      message: "Please enter a valid email address.",
-    }),
-    password: z.string().min(8, {
-      message: "Password must be at least 8 characters.",
-    }),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+const formSchema = z.object({
+  name: z.string().min(2, {
+    message: "Name must be at least 2 characters.",
+  }),
+  email: z.email({
+    message: "Please enter a valid email address.",
+  }),
+  password: z.string().min(8, {
+    message: "Password must be at least 8 characters.",
+  }),
+  accountType: z.enum(["client", "talent"]),
+});
 
 export default function CreateAccountForm() {
   const router = useRouter();
@@ -55,7 +52,7 @@ export default function CreateAccountForm() {
       name: "",
       email: "",
       password: "",
-      confirmPassword: "",
+      accountType: "talent",
     },
   });
 
@@ -69,10 +66,12 @@ export default function CreateAccountForm() {
       });
 
       if (error) {
-        console.log("error", error);
         toast.error(error.statusText);
       } else {
         toast.success("Account created successfully");
+        if (values.accountType === "talent") {
+          await createTalent();
+        }
         router.push("/dashboard");
       }
     } catch (error) {
@@ -138,16 +137,29 @@ export default function CreateAccountForm() {
               />
               <FormField
                 control={form.control}
-                name="confirmPassword"
+                name="accountType"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Confirm Password</FormLabel>
+                  <FormItem className="space-y-3">
+                    <FormLabel>Account Type</FormLabel>
                     <FormControl>
-                      <Input
-                        type="password"
-                        placeholder="********"
-                        {...field}
-                      />
+                      <RadioGroup
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        className="flex space-x-1"
+                      >
+                        <FormItem className="flex items-center space-x-3 space-y-0">
+                          <FormControl>
+                            <RadioGroupItem value="talent" />
+                          </FormControl>
+                          <FormLabel className="font-normal">Talent</FormLabel>
+                        </FormItem>
+                        <FormItem className="flex items-center space-x-3 space-y-0">
+                          <FormControl>
+                            <RadioGroupItem value="client" />
+                          </FormControl>
+                          <FormLabel className="font-normal">Client</FormLabel>
+                        </FormItem>
+                      </RadioGroup>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
